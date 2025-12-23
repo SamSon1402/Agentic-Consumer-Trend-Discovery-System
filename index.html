@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrendAgent | Autonomous Consumer Trend Discovery</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg-primary: #0a0b0f;
+      --bg-secondary: #12141a;
+      --bg-tertiary: #1a1d24;
+      --bg-card: #1e2128;
+      --bg-elevated: #252830;
+      
+      --accent-primary: #6366f1;
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-violet: #8b5cf6;
+      --accent-lime: #84cc16;
+      --accent-orange: #f97316;
+      
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --text-dim: #475569;
+      
+      --border: #2d3748;
+      
+      --gradient-primary: linear-gradient(135deg, #8b5cf6, #6366f1);
+      --gradient-agent: linear-gradient(135deg, #84cc16, #10b981);
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-primary);
+      font-family: "IBM Plex Sans", -apple-system, sans-serif;
+      color: var(--text-primary);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    .bg-effects {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(139,92,246,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(139,92,246,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.3;
+    }
+
+    .bg-orb-1 {
+      width: 500px;
+      height: 500px;
+      top: -150px;
+      left: -100px;
+      background: radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%);
+    }
+
+    .bg-orb-2 {
+      width: 400px;
+      height: 400px;
+      bottom: -100px;
+      right: -100px;
+      background: radial-gradient(circle, rgba(132,204,22,0.15) 0%, transparent 70%);
+    }
+
+    .header {
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 100;
+      background: rgba(10,11,15,0.95);
+      backdrop-filter: blur(20px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--gradient-primary);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 20px rgba(139,92,246,0.35);
+    }
+
+    .logo-text {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 600;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      padding: 10px 18px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: var(--bg-tertiary);
+    }
+
+    .nav-tab.active {
+      background: var(--gradient-primary);
+      color: white;
+      box-shadow: 0 4px 15px rgba(139,92,246,0.35);
+    }
+
+    .header-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(132,204,22,0.1);
+      border: 1px solid rgba(132,204,22,0.25);
+      border-radius: 100px;
+      font-size: 11px;
+      color: var(--accent-lime);
+      font-weight: 600;
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent-lime);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.85); }
+    }
+
+    .main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 28px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .demo-panel {
+      display: none;
+      animation: fadeSlideIn 0.4s ease;
+    }
+
+    .demo-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .demo-hero {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      font-size: 11px;
+      color: var(--accent-lime);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .demo-title {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      margin-bottom: 12px;
+      line-height: 1.1;
+    }
+
+    .demo-title .highlight {
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .demo-subtitle {
+      font-size: 15px;
+      color: var(--text-secondary);
+      max-width: 700px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,0,0,0.2);
+    }
+
+    .card-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 100px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: "IBM Plex Mono", monospace;
+      text-transform: uppercase;
+    }
+
+    .status-badge.ready {
+      background: rgba(16,185,129,0.12);
+      border: 1px solid rgba(16,185,129,0.3);
+      color: var(--accent-emerald);
+    }
+
+    .status-badge.running {
+      background: rgba(132,204,22,0.12);
+      border: 1px solid rgba(132,204,22,0.3);
+      color: var(--accent-lime);
+    }
+
+    .status-badge.thinking {
+      background: rgba(139,92,246,0.12);
+      border: 1px solid rgba(139,92,246,0.3);
+      color: var(--accent-violet);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.5s infinite;
+    }
+
+    /* Agent Layout */
+    .agent-layout {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 20px;
+    }
+
+    /* Agent Execution Log */
+    .agent-log {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 500px;
+      overflow-y: auto;
+      padding-right: 8px;
+    }
+
+    .agent-step {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      animation: stepIn 0.4s ease;
+    }
+
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .step-icon.search { background: rgba(59,130,246,0.15); }
+    .step-icon.analyze { background: rgba(139,92,246,0.15); }
+    .step-icon.cluster { background: rgba(34,211,238,0.15); }
+    .step-icon.report { background: rgba(16,185,129,0.15); }
+    .step-icon.think { background: rgba(245,158,11,0.15); }
+
+    .step-info {
+      flex: 1;
+    }
+
+    .step-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .step-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .step-status {
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .step-status.done {
+      background: rgba(16,185,129,0.15);
+      color: var(--accent-emerald);
+    }
+
+    .step-status.running {
+      background: rgba(132,204,22,0.15);
+      color: var(--accent-lime);
+    }
+
+    .step-status.pending {
+      background: rgba(100,116,139,0.15);
+      color: var(--text-muted);
+    }
+
+    .step-body {
+      padding: 14px 16px;
+    }
+
+    .step-output {
+      background: var(--bg-card);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .step-output .highlight {
+      color: var(--accent-cyan);
+    }
+
+    .step-output .number {
+      color: var(--accent-amber);
+    }
+
+    .step-output .success {
+      color: var(--accent-emerald);
+    }
+
+    /* Trend Results */
+    .trend-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .trend-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .trend-card:hover {
+      border-color: var(--accent-violet);
+      transform: translateY(-2px);
+    }
+
+    .trend-card.emerging {
+      border-left: 3px solid var(--accent-lime);
+    }
+
+    .trend-card.growing {
+      border-left: 3px solid var(--accent-cyan);
+    }
+
+    .trend-card.declining {
+      border-left: 3px solid var(--accent-red);
+    }
+
+    .trend-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .trend-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .trend-category {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .trend-change {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .trend-change.up { color: var(--accent-emerald); }
+    .trend-change.down { color: var(--accent-red); }
+
+    .trend-stats {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    .trend-stat {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .trend-stat strong {
+      color: var(--text-primary);
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .trend-keywords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .keyword-tag {
+      padding: 4px 10px;
+      background: var(--bg-card);
+      border-radius: 100px;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sidebar-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .sidebar-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Agent Config */
+    .config-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .config-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .config-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .config-value {
+      font-size: 12px;
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--text-primary);
+    }
+
+    .config-toggle {
+      width: 40px;
+      height: 22px;
+      background: var(--bg-elevated);
+      border-radius: 11px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .config-toggle.active {
+      background: var(--accent-lime);
+    }
+
+    .config-toggle::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s ease;
+    }
+
+    .config-toggle.active::after {
+      transform: translateX(18px);
+    }
+
+    /* Tool Usage */
+    .tool-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-card);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tool-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .tool-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      background: rgba(139,92,246,0.15);
+    }
+
+    .tool-info {
+      flex: 1;
+    }
+
+    .tool-name {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tool-calls {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .tool-count {
+      font-size: 14px;
+      font-weight: 700;
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--accent-violet);
+    }
+
+    /* Metrics */
+    .metrics-mini {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric-mini {
+      background: var(--bg-card);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .metric-mini-value {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--accent-violet);
+    }
+
+    .metric-mini-label {
+      font-size: 9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+
+    /* Report Tab */
+    .report-container {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .report-header {
+      padding: 24px;
+      background: var(--gradient-primary);
+      color: white;
+    }
+
+    .report-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .report-meta {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .report-body {
+      padding: 24px;
+    }
+
+    .report-section {
+      margin-bottom: 24px;
+    }
+
+    .report-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .report-section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .report-text {
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--text-secondary);
+    }
+
+    .report-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .report-list li {
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .report-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Architecture Tab */
+    .arch-flow {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+
+    .arch-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arch-node-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      background: rgba(139,92,246,0.15);
+      border: 2px solid var(--accent-violet);
+    }
+
+    .arch-node-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .arch-arrow {
+      display: flex;
+      align-items: center;
+      color: var(--text-dim);
+      font-size: 24px;
+    }
+
+    .agent-loop {
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 20px;
+      padding: 30px;
+      margin: 20px 0;
+    }
+
+    .loop-label {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+
+    .loop-steps {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .loop-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .loop-step-num {
+      width: 24px;
+      height: 24px;
+      background: var(--gradient-primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tech-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .tech-tag {
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      padding: 18px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 11px 22px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      border-color: var(--accent-violet);
+      background: rgba(139,92,246,0.08);
+    }
+
+    .btn.primary {
+      background: var(--gradient-primary);
+      border: none;
+      color: white;
+    }
+
+    .btn.primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(139,92,246,0.4);
+    }
+
+    .btn.agent {
+      background: var(--gradient-agent);
+      border: none;
+      color: white;
+    }
+
+    .btn.agent:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(132,204,22,0.4);
+    }
+
+    .footer {
+      text-align: center;
+      padding: 32px;
+      color: var(--text-muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+
+    .footer-highlight {
+      background: var(--gradient-primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 700;
+    }
+
+    @media (max-width: 1200px) {
+      .agent-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .header {
+        flex-direction: column;
+        gap: 14px;
+      }
+      .demo-title {
+        font-size: 28px;
+      }
+      .arch-flow {
+        flex-direction: column;
+        align-items: center;
+      }
+      .arch-arrow {
+        transform: rotate(90deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-effects">
+    <div class="bg-grid"></div>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+  </div>
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🤖</div>
+      <div>
+        <div class="logo-text">TrendAgent</div>
+        <div class="logo-sub">Autonomous Trend Discovery</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('agent', this)">
+        🤖 Agent Execution
+      </button>
+      <button class="nav-tab" onclick="switchTab('report', this)">
+        📊 Trend Report
+      </button>
+      <button class="nav-tab" onclick="switchTab('architecture', this)">
+        🏗️ Architecture
+      </button>
+    </nav>
+
+    <div class="header-badge">
+      <span class="pulse-dot"></span>
+      Agent Active • 12 trends found
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- AGENT EXECUTION -->
+    <div class="demo-panel active" id="agent">
+      <div class="demo-hero">
+        <div class="demo-badge">🤖 Agentic AI</div>
+        <h1 class="demo-title">Autonomous <span class="highlight">Trend Discovery</span></h1>
+        <p class="demo-subtitle">AI agent that autonomously searches, clusters, and analyzes emerging consumer trends using multi-step reasoning and tool use.</p>
+      </div>
+
+      <div class="agent-layout">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Agent Execution Log</span>
+            <div class="status-badge running" id="agent-status">
+              <span class="status-dot"></span>
+              Analyzing
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="agent-log" id="agent-log">
+              <div class="agent-step">
+                <div class="step-header">
+                  <div class="step-icon think">🧠</div>
+                  <div class="step-info">
+                    <div class="step-title">Planning</div>
+                    <div class="step-meta">Analyzing task and creating execution plan</div>
+                  </div>
+                  <span class="step-status done">Done</span>
+                </div>
+                <div class="step-body">
+                  <div class="step-output">
+<span class="highlight">Task:</span> Discover emerging consumer trends in Q4 2024
+<span class="highlight">Plan:</span>
+1. Search social media for trending topics
+2. Retrieve relevant news articles
+3. Cluster similar discussions
+4. Analyze sentiment per cluster
+5. Generate trend report with insights</div>
+                </div>
+              </div>
+
+              <div class="agent-step">
+                <div class="step-header">
+                  <div class="step-icon search">🔍</div>
+                  <div class="step-info">
+                    <div class="step-title">Tool: search_social_media</div>
+                    <div class="step-meta">Searching Twitter, Reddit, TikTok</div>
+                  </div>
+                  <span class="step-status done">Done</span>
+                </div>
+                <div class="step-body">
+                  <div class="step-output">
+<span class="highlight">Query:</span> "trending products" OR "viral" OR "must have"
+<span class="highlight">Sources:</span> Twitter, Reddit, TikTok
+<span class="highlight">Results:</span> <span class="number">24,847</span> posts retrieved
+<span class="highlight">Time range:</span> Last 7 days
+<span class="success">✓ Completed in 2.3s</span></div>
+                </div>
+              </div>
+
+              <div class="agent-step">
+                <div class="step-header">
+                  <div class="step-icon search">📰</div>
+                  <div class="step-info">
+                    <div class="step-title">Tool: fetch_news_articles</div>
+                    <div class="step-meta">Retrieving related news coverage</div>
+                  </div>
+                  <span class="step-status done">Done</span>
+                </div>
+                <div class="step-body">
+                  <div class="step-output">
+<span class="highlight">Sources:</span> TechCrunch, Wired, The Verge, Bloomberg
+<span class="highlight">Articles:</span> <span class="number">1,247</span> articles retrieved
+<span class="highlight">Topics:</span> AI gadgets, sustainable fashion, wellness tech
+<span class="success">✓ Completed in 1.8s</span></div>
+                </div>
+              </div>
+
+              <div class="agent-step">
+                <div class="step-header">
+                  <div class="step-icon cluster">🎯</div>
+                  <div class="step-info">
+                    <div class="step-title">Tool: cluster_topics</div>
+                    <div class="step-meta">Grouping similar discussions</div>
+                  </div>
+                  <span class="step-status done">Done</span>
+                </div>
+                <div class="step-body">
+                  <div class="step-output">
+<span class="highlight">Algorithm:</span> HDBSCAN with sentence embeddings
+<span class="highlight">Input:</span> <span class="number">26,094</span> documents
+<span class="highlight">Clusters found:</span> <span class="number">12</span> distinct trends
+<span class="highlight">Noise ratio:</span> 8.2%
+<span class="success">✓ Completed in 4.7s</span></div>
+                </div>
+              </div>
+
+              <div class="agent-step">
+                <div class="step-header">
+                  <div class="step-icon analyze">📊</div>
+                  <div class="step-info">
+                    <div class="step-title">Tool: analyze_sentiment</div>
+                    <div class="step-meta">Computing sentiment per cluster</div>
+                  </div>
+                  <span class="step-status running">Running</span>
+                </div>
+                <div class="step-body">
+                  <div class="step-output">
+<span class="highlight">Processing:</span> Cluster 8/12...
+<span class="highlight">Model:</span> fine-tuned RoBERTa sentiment
+<span class="highlight">Completed:</span>
+  - AI Wearables: <span class="success">+0.72</span> (Positive)
+  - Sustainable Fashion: <span class="success">+0.64</span> (Positive)
+  - Digital Detox: <span class="number">+0.31</span> (Mixed)
+  - Crypto Decline: <span style="color: var(--accent-red);">-0.48</span> (Negative)
+...</div>
+                </div>
+              </div>
+
+              <div class="agent-step">
+                <div class="step-header">
+                  <div class="step-icon report">📝</div>
+                  <div class="step-info">
+                    <div class="step-title">Tool: generate_report</div>
+                    <div class="step-meta">Creating trend report with insights</div>
+                  </div>
+                  <span class="step-status pending">Pending</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">📊 Execution Stats</div>
+            <div class="metrics-mini">
+              <div class="metric-mini">
+                <div class="metric-mini-value">5</div>
+                <div class="metric-mini-label">Steps Complete</div>
+              </div>
+              <div class="metric-mini">
+                <div class="metric-mini-value">12</div>
+                <div class="metric-mini-label">Trends Found</div>
+              </div>
+              <div class="metric-mini">
+                <div class="metric-mini-value">26K</div>
+                <div class="metric-mini-label">Docs Analyzed</div>
+              </div>
+              <div class="metric-mini">
+                <div class="metric-mini-value">8.8s</div>
+                <div class="metric-mini-label">Total Time</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sidebar-card">
+            <div class="sidebar-title">🔧 Tool Usage</div>
+            <div class="tool-item">
+              <div class="tool-icon">🔍</div>
+              <div class="tool-info">
+                <div class="tool-name">search_social_media</div>
+                <div class="tool-calls">3 calls • 24.8K results</div>
+              </div>
+              <span class="tool-count">3</span>
+            </div>
+            <div class="tool-item">
+              <div class="tool-icon">📰</div>
+              <div class="tool-info">
+                <div class="tool-name">fetch_news_articles</div>
+                <div class="tool-calls">2 calls • 1.2K articles</div>
+              </div>
+              <span class="tool-count">2</span>
+            </div>
+            <div class="tool-item">
+              <div class="tool-icon">🎯</div>
+              <div class="tool-info">
+                <div class="tool-name">cluster_topics</div>
+                <div class="tool-calls">1 call • 12 clusters</div>
+              </div>
+              <span class="tool-count">1</span>
+            </div>
+            <div class="tool-item">
+              <div class="tool-icon">📊</div>
+              <div class="tool-info">
+                <div class="tool-name">analyze_sentiment</div>
+                <div class="tool-calls">1 call • in progress</div>
+              </div>
+              <span class="tool-count">1</span>
+            </div>
+          </div>
+
+          <div class="sidebar-card">
+            <div class="sidebar-title">⚙️ Agent Config</div>
+            <div class="config-item">
+              <span class="config-label">Max iterations</span>
+              <span class="config-value">10</span>
+            </div>
+            <div class="config-item">
+              <span class="config-label">Tool timeout</span>
+              <span class="config-value">30s</span>
+            </div>
+            <div class="config-item">
+              <span class="config-label">Auto-retry</span>
+              <div class="config-toggle active" onclick="this.classList.toggle('active')"></div>
+            </div>
+            <div class="config-item">
+              <span class="config-label">Verbose logging</span>
+              <div class="config-toggle active" onclick="this.classList.toggle('active')"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <button class="btn" onclick="pauseAgent()">⏸️ Pause</button>
+          <button class="btn" onclick="resetAgent()">🔄 Reset</button>
+        </div>
+        <div class="control-group">
+          <button class="btn agent" onclick="runAgent()">🤖 Run Agent</button>
+          <button class="btn" onclick="exportLog()">📄 Export Log</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TREND REPORT -->
+    <div class="demo-panel" id="report">
+      <div class="demo-hero">
+        <div class="demo-badge">📊 AI-Generated Report</div>
+        <h1 class="demo-title">Consumer <span class="highlight">Trend Report</span></h1>
+        <p class="demo-subtitle">Automatically generated insights from autonomous trend discovery agent.</p>
+      </div>
+
+      <div class="report-container">
+        <div class="report-header">
+          <div class="report-title">🔥 Emerging Consumer Trends Report</div>
+          <div class="report-meta">Generated by TrendAgent • December 2024 • 26,094 sources analyzed</div>
+        </div>
+        <div class="report-body">
+          <div class="report-section">
+            <div class="report-section-title">📈 Top Emerging Trends</div>
+            <div class="trend-grid">
+              <div class="trend-card emerging">
+                <div class="trend-header">
+                  <div>
+                    <div class="trend-title">AI Wearables Surge</div>
+                    <div class="trend-category">Consumer Electronics</div>
+                  </div>
+                  <div class="trend-change up">↑ +340%</div>
+                </div>
+                <div class="trend-stats">
+                  <span class="trend-stat">Mentions: <strong>8,421</strong></span>
+                  <span class="trend-stat">Sentiment: <strong>+0.72</strong></span>
+                  <span class="trend-stat">Velocity: <strong>High</strong></span>
+                </div>
+                <div class="trend-keywords">
+                  <span class="keyword-tag">AI pin</span>
+                  <span class="keyword-tag">smart glasses</span>
+                  <span class="keyword-tag">voice assistant</span>
+                  <span class="keyword-tag">wearable AI</span>
+                </div>
+              </div>
+
+              <div class="trend-card emerging">
+                <div class="trend-header">
+                  <div>
+                    <div class="trend-title">Sustainable Fashion 2.0</div>
+                    <div class="trend-category">Fashion & Lifestyle</div>
+                  </div>
+                  <div class="trend-change up">↑ +185%</div>
+                </div>
+                <div class="trend-stats">
+                  <span class="trend-stat">Mentions: <strong>5,847</strong></span>
+                  <span class="trend-stat">Sentiment: <strong>+0.64</strong></span>
+                  <span class="trend-stat">Velocity: <strong>Medium</strong></span>
+                </div>
+                <div class="trend-keywords">
+                  <span class="keyword-tag">circular fashion</span>
+                  <span class="keyword-tag">rental</span>
+                  <span class="keyword-tag">upcycling</span>
+                  <span class="keyword-tag">eco-friendly</span>
+                </div>
+              </div>
+
+              <div class="trend-card growing">
+                <div class="trend-header">
+                  <div>
+                    <div class="trend-title">Digital Detox Movement</div>
+                    <div class="trend-category">Wellness & Health</div>
+                  </div>
+                  <div class="trend-change up">↑ +92%</div>
+                </div>
+                <div class="trend-stats">
+                  <span class="trend-stat">Mentions: <strong>3,241</strong></span>
+                  <span class="trend-stat">Sentiment: <strong>+0.31</strong></span>
+                  <span class="trend-stat">Velocity: <strong>Medium</strong></span>
+                </div>
+                <div class="trend-keywords">
+                  <span class="keyword-tag">screen time</span>
+                  <span class="keyword-tag">dumb phone</span>
+                  <span class="keyword-tag">mindfulness</span>
+                  <span class="keyword-tag">offline</span>
+                </div>
+              </div>
+
+              <div class="trend-card declining">
+                <div class="trend-header">
+                  <div>
+                    <div class="trend-title">Crypto Consumer Products</div>
+                    <div class="trend-category">Finance & Tech</div>
+                  </div>
+                  <div class="trend-change down">↓ -48%</div>
+                </div>
+                <div class="trend-stats">
+                  <span class="trend-stat">Mentions: <strong>2,156</strong></span>
+                  <span class="trend-stat">Sentiment: <strong>-0.48</strong></span>
+                  <span class="trend-stat">Velocity: <strong>Declining</strong></span>
+                </div>
+                <div class="trend-keywords">
+                  <span class="keyword-tag">NFT</span>
+                  <span class="keyword-tag">crypto card</span>
+                  <span class="keyword-tag">web3</span>
+                  <span class="keyword-tag">blockchain</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="report-section">
+            <div class="report-section-title">💡 Key Insights</div>
+            <ul class="report-list">
+              <li>
+                <span>AI wearables mentions increased 340% week-over-week</span>
+                <span style="color: var(--accent-emerald); font-size: 12px;">HIGH IMPACT</span>
+              </li>
+              <li>
+                <span>Gen-Z driving 67% of sustainable fashion conversations</span>
+                <span style="color: var(--accent-cyan); font-size: 12px;">DEMOGRAPHIC</span>
+              </li>
+              <li>
+                <span>Digital detox correlates with productivity app searches</span>
+                <span style="color: var(--accent-violet); font-size: 12px;">CORRELATION</span>
+              </li>
+              <li>
+                <span>Crypto sentiment at 18-month low after recent scandals</span>
+                <span style="color: var(--accent-red); font-size: 12px;">RISK</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="report-section">
+            <div class="report-section-title">📊 Recommendations</div>
+            <div class="report-text">
+              Based on trend analysis, brands should prioritize AI-powered product integrations and sustainable messaging. The digital detox movement presents opportunities for mindful technology positioning. Crypto-related marketing should be approached with caution given negative sentiment trends.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <button class="btn">🔄 Regenerate</button>
+          <button class="btn">📅 Schedule Daily</button>
+        </div>
+        <div class="control-group">
+          <button class="btn primary">📤 Export PDF</button>
+          <button class="btn">📧 Email Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHITECTURE -->
+    <div class="demo-panel" id="architecture">
+      <div class="demo-hero">
+        <div class="demo-badge">🏗️ System Design</div>
+        <h1 class="demo-title">Agentic <span class="highlight">Architecture</span></h1>
+        <p class="demo-subtitle">Multi-step reasoning agent with tool use for autonomous consumer intelligence.</p>
+      </div>
+
+      <div class="arch-flow">
+        <div class="arch-node">
+          <div class="arch-node-icon">📝</div>
+          <div class="arch-node-label">User Query</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="arch-node-icon">🧠</div>
+          <div class="arch-node-label">LLM Planner</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="arch-node-icon">⚡</div>
+          <div class="arch-node-label">Agent Loop</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="arch-node-icon">📊</div>
+          <div class="arch-node-label">Report</div>
+        </div>
+      </div>
+
+      <div class="agent-loop">
+        <div class="loop-label">🔄 ReAct Agent Loop</div>
+        <div class="loop-steps">
+          <div class="loop-step">
+            <div class="loop-step-num">1</div>
+            <span>Observe</span>
+          </div>
+          <div class="loop-step">
+            <div class="loop-step-num">2</div>
+            <span>Think</span>
+          </div>
+          <div class="loop-step">
+            <div class="loop-step-num">3</div>
+            <span>Act</span>
+          </div>
+          <div class="loop-step">
+            <div class="loop-step-num">4</div>
+            <span>Evaluate</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Available Tools</span>
+        </div>
+        <div class="card-body">
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+            <div style="background: var(--bg-tertiary); border-radius: 12px; padding: 16px; text-align: center;">
+              <div style="font-size: 28px; margin-bottom: 8px;">🔍</div>
+              <div style="font-size: 13px; font-weight: 700; margin-bottom: 4px;">search_social_media</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Query Twitter, Reddit, TikTok</div>
+            </div>
+            <div style="background: var(--bg-tertiary); border-radius: 12px; padding: 16px; text-align: center;">
+              <div style="font-size: 28px; margin-bottom: 8px;">📰</div>
+              <div style="font-size: 13px; font-weight: 700; margin-bottom: 4px;">fetch_news_articles</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Retrieve news coverage</div>
+            </div>
+            <div style="background: var(--bg-tertiary); border-radius: 12px; padding: 16px; text-align: center;">
+              <div style="font-size: 28px; margin-bottom: 8px;">🎯</div>
+              <div style="font-size: 13px; font-weight: 700; margin-bottom: 4px;">cluster_topics</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Group similar content</div>
+            </div>
+            <div style="background: var(--bg-tertiary); border-radius: 12px; padding: 16px; text-align: center;">
+              <div style="font-size: 28px; margin-bottom: 8px;">📊</div>
+              <div style="font-size: 13px; font-weight: 700; margin-bottom: 4px;">analyze_sentiment</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Compute sentiment scores</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 20px;">
+        <div class="card-header">
+          <span class="card-title">Technical Specifications</span>
+        </div>
+        <div class="card-body">
+          <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; text-align: center;">
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-violet);">GPT-4</div>
+              <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Planner LLM</div>
+            </div>
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-cyan);">10</div>
+              <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Max Iterations</div>
+            </div>
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-emerald);">4</div>
+              <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Tools</div>
+            </div>
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-lime);">&lt;15s</div>
+              <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Avg Runtime</div>
+            </div>
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-amber);">94%</div>
+              <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Task Success</div>
+            </div>
+          </div>
+
+          <div class="tech-stack">
+            <span class="tech-tag">LangGraph</span>
+            <span class="tech-tag">OpenAI</span>
+            <span class="tech-tag">FastAPI</span>
+            <span class="tech-tag">HDBSCAN</span>
+            <span class="tech-tag">Sentence-Transformers</span>
+            <span class="tech-tag">Redis</span>
+            <span class="tech-tag">Celery</span>
+            <span class="tech-tag">Docker</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <button class="btn">📖 Documentation</button>
+          <button class="btn">🔗 API Reference</button>
+        </div>
+        <div class="control-group">
+          <button class="btn primary">💻 View Source Code</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Built by <span class="footer-highlight">Sameer M</span> • Meltwater ML Engineer Demo • Agentic Consumer Intelligence</p>
+  </footer>
+
+  <script>
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.demo-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+    }
+
+    function runAgent() {
+      const log = document.getElementById('agent-log');
+      const status = document.getElementById('agent-status');
+      
+      status.innerHTML = '<span class="status-dot"></span> Running';
+      status.className = 'status-badge running';
+      
+      // Simulate completion after delay
+      setTimeout(() => {
+        // Update pending step to done
+        const steps = log.querySelectorAll('.agent-step');
+        steps.forEach(step => {
+          const statusEl = step.querySelector('.step-status');
+          if (statusEl.classList.contains('running') || statusEl.classList.contains('pending')) {
+            statusEl.textContent = 'Done';
+            statusEl.className = 'step-status done';
+          }
+        });
+        
+        status.innerHTML = '<span class="status-dot"></span> Complete';
+        status.className = 'status-badge ready';
+        
+        alert('Agent completed successfully!\n\n12 trends discovered\n26,094 documents analyzed\nTotal time: 12.4s');
+      }, 2000);
+    }
+
+    function pauseAgent() {
+      const status = document.getElementById('agent-status');
+      status.innerHTML = '<span class="status-dot"></span> Paused';
+      status.className = 'status-badge thinking';
+    }
+
+    function resetAgent() {
+      location.reload();
+    }
+
+    function exportLog() {
+      alert('Exporting agent execution log as JSON...');
+    }
+  </script>
+</body>
+</html>
